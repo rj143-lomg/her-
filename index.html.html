@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Favourite Creation</title>
+<style>
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; background:#030303; color:#f5f5f5;
+    font-family:Arial,Helvetica,sans-serif; display:flex; justify-content:center;
+    align-items:center; padding:28px 14px; overflow-x:hidden;
+  }
+  .wrap{width:min(100%,900px);text-align:center}
+  .eyebrow{color:#f4c94f;letter-spacing:4px;text-transform:uppercase;font-size:11px}
+  h1{font-size:clamp(30px,6vw,58px);margin:12px 0 4px;font-weight:900}
+  h1 span{color:#f4c94f}
+  .sub{color:#c8c8c8;font-size:clamp(14px,2.5vw,18px);margin:0 0 24px}
+  .screen{
+    background:#000;border:1px solid #242424;border-radius:14px;
+    min-height:300px;padding:20px 8px;display:flex;align-items:center;
+    justify-content:center;box-shadow:0 0 35px #ffffff0a,0 0 60px #d7b64a12;
+    overflow:hidden;
+  }
+  #art{
+    margin:0;color:#f4f4f4;font:clamp(4px,1.05vw,9px)/1.05 monospace;
+    white-space:pre;letter-spacing:0;max-width:100%;overflow:hidden;
+  }
+  .controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:18px 0}
+  button,.upload{
+    border:1px solid #d6b54b;background:#111;color:#f5d778;padding:12px 18px;
+    border-radius:999px;font-weight:700;cursor:pointer;font-size:14px;
+  }
+  button:hover,.upload:hover{background:#28210e}
+  input[type=file]{display:none}
+  .hint{color:#888;font-size:12px;line-height:1.6}
+  .message{margin:28px auto 0;max-width:650px;color:#d8d8d8;font-size:17px;line-height:1.7}
+  .message strong{color:#f4c94f}
+  .signature{margin-top:18px;color:#f4c94f;font-family:Georgia,serif;font-style:italic}
+  .bar{height:3px;width:90px;background:#f4c94f;margin:22px auto;border-radius:4px}
+  @media(max-width:500px){.screen{min-height:230px;padding:12px 2px}#art{font-size:4px}.message{font-size:15px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="eyebrow">A little something made for you</div>
+  <h1>And Somehow... <span>♥</span></h1>
+  <p class="sub">She became my favourite creation.</p>
+
+  <section class="screen" aria-label="ASCII portrait">
+    <pre id="art">YOUR PORTRAIT WILL APPEAR HERE
+
+Choose her photo below
+to turn it into ASCII art ♥</pre>
+  </section>
+
+  <div class="controls">
+    <label class="upload" for="photo">Choose her photo</label>
+    <input id="photo" type="file" accept="image/*">
+    <button id="animate" type="button">Replay animation</button>
+  </div>
+  <p class="hint">Tip: A clear, well-lit face photo works best. Your photo is processed in this browser and is not uploaded anywhere.</p>
+
+  <div class="bar"></div>
+  <p class="message">Out of all the things I could have created,<br>
+    <strong>you will always be my favourite.</strong></p>
+  <div class="signature">— made with love ✨</div>
+</main>
+
+<script>
+const photoInput = document.getElementById('photo');
+const art = document.getElementById('art');
+const replay = document.getElementById('animate');
+const chars = '@%#*+=-:. ';
+
+let finalArt = '';
+
+function makeAscii(image) {
+  const maxCols = window.innerWidth < 500 ? 92 : 145;
+  const ratio = image.height / image.width;
+  const cols = maxCols;
+  const rows = Math.max(1, Math.round(cols * ratio * 0.48));
+  const canvas = document.createElement('canvas');
+  canvas.width = cols;
+  canvas.height = rows;
+  const ctx = canvas.getContext('2d', {willReadFrequently:true});
+  ctx.drawImage(image, 0, 0, cols, rows);
+  const pixels = ctx.getImageData(0, 0, cols, rows).data;
+  let result = '';
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const i = (y * cols + x) * 4;
+      const brightness = (pixels[i] * 0.299 + pixels[i+1] * 0.587 + pixels[i+2] * 0.114);
+      const index = Math.floor((255 - brightness) / 256 * chars.length);
+      result += chars[Math.min(chars.length - 1, index)];
+    }
+    result += '\n';
+  }
+  return result;
+}
+
+function animateArt(text) {
+  finalArt = text;
+  art.textContent = '';
+  let position = 0;
+  const chunk = Math.max(80, Math.floor(text.length / 45));
+  function frame() {
+    position = Math.min(text.length, position + chunk);
+    art.textContent = text.slice(0, position);
+    if (position < text.length) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+photoInput.addEventListener('change', () => {
+  const file = photoInput.files && photoInput.files[0];
+  if (!file) return;
+  if (!file.type.startsWith('image/')) {
+    alert('Please choose an image file.');
+    return;
+  }
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    animateArt(makeAscii(img));
+    URL.revokeObjectURL(url);
+  };
+  img.onerror = () => alert('Could not open that image. Try another photo.');
+  img.src = url;
+});
+
+replay.addEventListener('click', () => {
+  if (finalArt) animateArt(finalArt);
+  else alert('Choose her photo first.');
+});
+</script>
+</body>
+</html>
